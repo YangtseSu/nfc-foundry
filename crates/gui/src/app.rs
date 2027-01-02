@@ -16848,12 +16848,12 @@ fn recovery_progress_fraction(progress: RecoveryProgress) -> Option<f64> {
         | RecoveryProgress::Verify {
             sector,
             sector_count,
-        } => (sector_count > 0).then(|| (sector + 1) as f64 / sector_count as f64),
+        } => (sector_count > 0).then_some((sector + 1) as f64 / sector_count as f64),
         RecoveryProgress::BruteForce {
             tested_states,
             total_states,
             ..
-        } => (total_states > 0).then(|| tested_states as f64 / total_states as f64),
+        } => (total_states > 0).then_some(tested_states as f64 / total_states as f64),
         RecoveryProgress::Darkside { .. }
         | RecoveryProgress::Acquiring { .. }
         | RecoveryProgress::Filtering { .. } => None,

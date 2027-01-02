@@ -350,53 +350,6 @@ fn wrap(tag: &[u8], value: &[u8]) -> Vec<u8> {
     output
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::tunion;
-    use crate::tunion::hex_upper;
-
-    #[test]
-    fn mock_transport_enumerates_and_opens() {
-        let transport = MockTUnionTransport::new();
-        let devices = transport.enumerate().expect("enumerate");
-        assert_eq!(devices.len(), 1);
-        assert_eq!(devices[0].conn_string, "mock:tunion");
-        let reader = transport.open("mock:tunion").expect("open");
-        assert!(reader.apdu_capabilities().supported);
-    }
-
-    #[test]
-    fn unknown_apdu_returns_unsupported_instruction() {
-        let mut reader = MockTUnionReader::new(MockTUnionCard::default());
-        let response = reader
-            .transceive_apdu(&[0x00, 0xA4, 0x04, 0x00])
-            .expect("APDU");
-        assert_eq!(response.sw, [0x6D, 0x00]);
-    }
-
-    #[test]
-    fn records_can_fail_with_a_protocol_error() {
-        let card = MockTUnionCard {
-            fail_travel: Some(1),
-            ..MockTUnionCard::default()
-        };
-        let mut reader = MockTUnionReader::new(card);
-        let response = reader
-            .transceive_apdu(&apdu::read_record_apdu(1, tunion::TRAVEL_FILE))
-            .expect("APDU");
-        assert_eq!(response.sw, [0x6D, 0x00]);
-    }
-
-    #[test]
-    fn fixture_uses_synthetic_identity() {
-        let card = MockTUnionCard::default();
-        let meta = hex_upper(&card.meta);
-        assert!(!meta.contains("5070266901736393"));
-        assert_eq!(card.balance, 5000u32.to_be_bytes());
-    }
-}
-
 /// Synthetic EMV application used by the mock card.
 pub const MOCK_EMV_AID: [u8; 8] = [0xA0, 0x00, 0x00, 0x03, 0x33, 0x01, 0x01, 0x01];
 /// Synthetic primary account number. Never a real card number.
@@ -674,4 +627,51 @@ fn mock_emv_record() -> Vec<u8> {
     ]
     .concat();
     wrap(&[0x70], &body)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tunion;
+    use crate::tunion::hex_upper;
+
+    #[test]
+    fn mock_transport_enumerates_and_opens() {
+        let transport = MockTUnionTransport::new();
+        let devices = transport.enumerate().expect("enumerate");
+        assert_eq!(devices.len(), 1);
+        assert_eq!(devices[0].conn_string, "mock:tunion");
+        let reader = transport.open("mock:tunion").expect("open");
+        assert!(reader.apdu_capabilities().supported);
+    }
+
+    #[test]
+    fn unknown_apdu_returns_unsupported_instruction() {
+        let mut reader = MockTUnionReader::new(MockTUnionCard::default());
+        let response = reader
+            .transceive_apdu(&[0x00, 0xA4, 0x04, 0x00])
+            .expect("APDU");
+        assert_eq!(response.sw, [0x6D, 0x00]);
+    }
+
+    #[test]
+    fn records_can_fail_with_a_protocol_error() {
+        let card = MockTUnionCard {
+            fail_travel: Some(1),
+            ..MockTUnionCard::default()
+        };
+        let mut reader = MockTUnionReader::new(card);
+        let response = reader
+            .transceive_apdu(&apdu::read_record_apdu(1, tunion::TRAVEL_FILE))
+            .expect("APDU");
+        assert_eq!(response.sw, [0x6D, 0x00]);
+    }
+
+    #[test]
+    fn fixture_uses_synthetic_identity() {
+        let card = MockTUnionCard::default();
+        let meta = hex_upper(&card.meta);
+        assert!(!meta.contains("5070266901736393"));
+        assert_eq!(card.balance, 5000u32.to_be_bytes());
+    }
 }
