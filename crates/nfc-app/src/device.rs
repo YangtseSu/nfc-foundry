@@ -626,7 +626,7 @@ mod tests {
 
         drop(held);
         manager.refresh().expect("refresh after contention");
-        let update = manager.poll(now + std::time::Duration::from_millis(1));
+        let update = manager.poll(Instant::now());
         assert_eq!(update.snapshot.status, crate::reader::ReaderStatus::Polling);
         assert!(handle.is_open());
         assert!(ReaderLock::acquire_in(directory.path(), &info).is_err());
